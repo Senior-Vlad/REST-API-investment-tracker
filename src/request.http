@@ -1,0 +1,327 @@
+### =========================================
+### INVESTMENT TRACKER API - ests
+### Base URL
+### =========================================
+@baseUrl = http://localhost:5050
+
+###
+### =========================================
+### 0)  BASIC
+### =========================================
+
+### 0.1 (GET) Context check - list all investments (may be empty)
+GET {{baseUrl}}/api/investments
+
+###
+### 0.2 (GET) Total investments summary (default: PLN total across all)
+GET {{baseUrl}}/api/investments/summary
+
+###
+### =========================================
+### 1) USERS (CRUD) + NEGATIVES
+### =========================================
+
+### 1.1 (POST) Create user (valid)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "username": "test_user_3"
+}
+
+
+###
+
+### 1.2 (POST) Create second user (valid)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "username": "test_user_4"
+}
+
+
+###
+
+### 1.3 (POST) Negative - create user with blank username -> 400
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "username": "   "
+}
+
+###
+
+### 1.4 (POST) Negative - create user duplicate username -> 409
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "username": "test_user_5"
+}
+
+###
+
+### 1.5 (GET) Get all users
+GET {{baseUrl}}/api/users
+
+###
+
+### 1.6 (GET) Get user by id (valid)
+GET {{baseUrl}}/api/users/{{userId1}}
+
+###
+
+### 1.7 (GET) Negative - get user by id (not found) -> 404
+GET {{baseUrl}}/api/users/999999999
+
+###
+
+### =========================================
+### 2) INVESTMENTS UNDER USER (/api/users/{userId}/investments)
+### =========================================
+
+### 2.1 (POST) Create investment for user (valid)
+POST {{baseUrl}}/api/users/{{userId1}}/investments
+Content-Type: application/json
+
+{
+  "amount": 100.00,
+  "currency_name": "USD"
+}
+
+> {%
+    client.global.set("invId1", response.body.id);
+%}
+
+###
+
+### 2.2 (POST) Create investment for user (test for currency)
+POST {{baseUrl}}/api/users/{{userId1}}/investments
+Content-Type: application/json
+
+{
+  "amount": 250.50,
+  "currency_name": " eur "
+}
+
+> {%
+    client.global.set("invId2", response.body.id);
+%}
+
+###
+
+### 2.3 (POST) Create investment for user (PLN)
+POST {{baseUrl}}/api/users/{{userId1}}/investments
+Content-Type: application/json
+
+{
+  "amount": 10.00,
+  "currency_name": "PLN"
+}
+
+> {%
+    client.global.set("invId3", response.body.id);
+%}
+
+###
+
+### 2.4 (POST) Negative - create investment for non-existing user -> 404
+POST {{baseUrl}}/api/users/999999999/investments
+Content-Type: application/json
+
+{
+  "amount": 50.00,
+  "currency_name": "USD"
+}
+
+###
+
+### 2.5 (POST) Negative - amount null -> 400 (validation)
+POST {{baseUrl}}/api/users/{{userId1}}/investments
+Content-Type: application/json
+
+{
+  "amount": null,
+  "currency_name": "USD"
+}
+
+###
+
+### 2.6 (POST) Negative - amount < 0 -> 400 (validation)
+POST {{baseUrl}}/api/users/{{userId1}}/investments
+Content-Type: application/json
+
+{
+  "amount": -1.00,
+  "currency_name": "USD"
+}
+
+###
+
+### 2.7 (POST) Negative - amount too big (> 1_000_000) -> 400 (InvalidAmountException)
+POST {{baseUrl}}/api/users/{{userId1}}/investments
+Content-Type: application/json
+
+{
+  "amount": 1000000.01,
+  "currency_name": "USD"
+}
+
+###
+
+### 2.8 (POST) Negative - invalid currency code (NBP returns 404) -> 400 (InvalidCurrencyException)
+POST {{baseUrl}}/api/users/{{userId1}}/investments
+Content-Type: application/json
+
+{
+  "amount": 10.00,
+  "currency_name": "XYZ"
+}
+
+###
+
+### 2.9 (GET) List user investments (valid)
+GET {{baseUrl}}/api/users/{{userId1}}/investments
+
+###
+
+### 2.10 (GET) List user investments filtered by currency (valid)
+GET {{baseUrl}}/api/users/{{userId1}}/investments?currency=USD
+
+###
+
+### 2.11 (GET) Negative - list investments for non-existing user -> 404
+GET {{baseUrl}}/api/users/999999999/investments
+
+###
+
+### 2.12 (GET) User investments summary (all currencies, in PLN) -> 200
+GET {{baseUrl}}/api/users/{{userId1}}/investments/summary
+
+###
+
+### 2.13 (GET) User investments summary in specific currency -> 200
+GET {{baseUrl}}/api/users/{{userId1}}/investments/summary?currency=USD
+
+###
+
+### 2.14 (GET) Negative - user investments summary for non-existing user -> 404
+GET {{baseUrl}}/api/users/999999999/investments/summary
+
+###
+
+### =========================================
+### 3) INVESTMENTS GLOBAL (/api/investments) + ACTIONS
+### =========================================
+
+### 3.1 (GET) Get investment by id (valid)
+GET {{baseUrl}}/api/investments/{{invId1}}
+
+###
+
+### 3.2 (GET) Negative - get investment by id (not found) -> 404
+GET {{baseUrl}}/api/investments/999999999
+
+###
+
+### 3.3 (GET) List all investments filtered by currency (valid)
+GET {{baseUrl}}/api/investments?currency=EUR
+
+###
+
+### 3.4 (GET) Global summary in currency (valid)
+GET {{baseUrl}}/api/investments/summary?currency=USD
+
+###
+
+### 3.5 (PUT) Full update investment (valid)
+PUT {{baseUrl}}/api/investments/{{invId1}}
+Content-Type: application/json
+
+{
+  "amount": 120.00,
+  "currency_name": "USD"
+}
+
+###
+
+### 3.6 (PUT) Negative - update investment invalid (negative amount) -> 400 (validation)
+PUT {{baseUrl}}/api/investments/{{invId1}}
+Content-Type: application/json
+
+{
+  "amount": -0.01,
+  "currency_name": "USD"
+}
+
+###
+
+### 3.7 (PATCH) Adjust balance positive (valid)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/balance?amount=50.00
+
+###
+
+### 3.8 (PATCH) Adjust balance negative (valid if result >= 0)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/balance?amount=-10.00
+
+###
+
+### 3.9 (PATCH) Negative - adjust balance to below zero -> 400 (InvalidAmountException)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/balance?amount=-9999999.00
+
+###
+
+### 3.10 (PATCH) Change currency (valid)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/currency?currency=EUR
+
+###
+
+### 3.11 (PATCH) Negative - change currency invalid length -> 400 (InvalidCurrencyException)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/currency?currency=EURO
+
+###
+
+### 3.12 (PATCH) Negative - change currency invalid code -> 400 (InvalidCurrencyException)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/currency?currency=ZZZ
+
+###
+
+### 3.13 (PATCH) Change user (valid)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/user?userId={{userId2}}
+
+###
+
+### 3.14 (PATCH) Negative - change user to non-existing -> 404 (UserNotFoundException)
+PATCH {{baseUrl}}/api/investments/{{invId1}}/user?userId=999999999
+
+###
+
+### =========================================
+### 4) DELETION
+### =========================================
+
+### 4.1 (DELETE) Delete investment (valid) -> 204
+DELETE {{baseUrl}}/api/investments/{{invId2}}
+
+###
+
+### 4.2 (DELETE) Negative - delete investment not found -> 404
+DELETE {{baseUrl}}/api/investments/999999999
+
+###
+
+### 4.3 (DELETE) Delete user (valid) -> 204
+### Because of cascade REMOVE on User.investments, this should delete all investments of that user.
+DELETE {{baseUrl}}/api/users/{{userId1}}
+
+###
+
+### 4.4 (GET) Negative - get deleted user -> 404
+GET {{baseUrl}}/api/users/{{userId1}}
+
+###
+
+### 4.5 (GET) Negative - list investments for deleted user -> 404
+GET {{baseUrl}}/api/users/{{userId1}}/investments
