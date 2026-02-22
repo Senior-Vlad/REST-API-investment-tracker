@@ -26,3 +26,11 @@ Create a local config file (not committed to Git):
 2. Set your local database connection settings.
 
 ### 2) Run the app
+
+The app will start on the port configured in `application.properties`.
+
+## API quick test
+You can use `src/request.http` (IntelliJ HTTP Client) to try endpoints quickly.
+
+## Notes
+- Exchange rates are fetched from the public NBP API (no API key required).
